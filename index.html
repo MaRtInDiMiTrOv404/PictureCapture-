@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SYSTEM_ACCESS_GRANTED</title>
+    <style>
+        :root {
+            --bg-color: #000;
+            --hacker-green: #00ff41;
+            --font: 'Courier New', Courier, monospace;
+        }
+
+        body, html {
+            background-color: var(--bg-color);
+            color: var(--hacker-green);
+            font-family: var(--font);
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Терминалният прозорец */
+        #terminal-container {
+            width: 80%;
+            max-width: 700px;
+            transition: opacity 0.5s ease;
+        }
+
+        .log { margin: 5px 0; white-space: pre-wrap; }
+        .cursor {
+            display: inline-block;
+            width: 10px;
+            height: 18px;
+            background: var(--hacker-green);
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* Секцията, която показва САМО снимката */
+        #photo-result {
+            display: none; /* Скрито в началото */
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            background: black;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+
+        .photo-wrapper {
+            position: relative;
+            border: 2px solid var(--hacker-green);
+            box-shadow: 0 0 30px rgba(0, 255, 65, 0.4);
+            line-height: 0;
+        }
+
+        #captured-photo {
+            max-width: 90vw;
+            max-height: 80vh;
+            filter: grayscale(1) contrast(1.3) brightness(1.1);
+        }
+
+        /* Сканираща линия върху снимката */
+        .scanner {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 3px;
+            background: var(--hacker-green);
+            box-shadow: 0 0 15px var(--hacker-green);
+            animation: scan 3s linear infinite;
+        }
+
+        @keyframes scan {
+            0% { top: 0; }
+            100% { top: 100%; }
+        }
+
+        .alert-text {
+            margin-top: 20px;
+            font-size: 1.5rem;
+            text-align: center;
+            letter-spacing: 5px;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        video, canvas { display: none; }
+    </style>
+</head>
+<body>
+
+    <div id="terminal-container">
+        <div id="console"></div>
+        <span class="cursor" id="main-cursor"></span>
+    </div>
+
+    <div id="photo-result">
+        <div class="photo-wrapper">
+            <img id="captured-photo" src="" alt="Subject">
+            <div class="scanner"></div>
+        </div>
+        <div class="alert-text">ОБЕКТЪТ Е ИДЕНТИФИЦИРАН</div>
+        <button onclick="location.reload()" style="background:none; border:1px solid #00ff41; color:#00ff41; margin-top:20px; padding:10px; cursor:pointer; font-family:inherit;">ИЗЧИСТИ СИСТЕМАТА</button>
+    </div>
+
+    <video id="video" autoplay></video>
+    <canvas id="canvas"></canvas>
+
+    <script>
+        const consoleEl = document.getElementById('console');
+        const cursor = document.getElementById('main-cursor');
+        const terminalContainer = document.getElementById('terminal-container');
+        const photoResult = document.getElementById('photo-result');
+        const photoImg = document.getElementById('captured-photo');
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+
+        const script = [
+            "> Initializing neural link...",
+            "> Bypassing security protocols...",
+            "> Requesting biometric access...",
+            "!! ACTION: Разрешете камерата за финализиране на достъпа !!",
+            "> Access Granted. Downloading profile...",
+            "> Capturing visual data in 3... 2... 1..."
+        ];
+
+        async function typeLine(text) {
+            return new Promise(res => {
+                const p = document.createElement('div');
+                p.className = 'log';
+                consoleEl.appendChild(p);
+                let i = 0;
+                const interval = setInterval(() => {
+                    p.textContent += text[i];
+                    i++;
+                    if (i === text.length) {
+                        clearInterval(interval);
+                        res();
+                    }
+                }, 10);
+            });
+        }
+
+        async function startApp() {
+            for (let i = 0; i < script.length; i++) {
+                await typeLine(script[i]);
+                
+                // На четвъртия ред (индекс 3) искаме камерата
+                if (i === 3) {
+                    try {
+                        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                        video.srcObject = stream;
+                    } catch (e) {
+                        await typeLine("> ERROR: CAMERA_ACCESS_DENIED");
+                        return;
+                    }
+                }
+                await new Promise(r => setTimeout(r, 600));
+            }
+
+            // Когато скриптът свърши - снимаме
+            takePhoto();
+        }
+
+        function takePhoto() {
+            const context = canvas.getContext('2d');
+            canvas.width = video.videoWidth || 640;
+            canvas.height = video.videoHeight || 480;
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            // Прехвърляме снимката
+            photoImg.src = canvas.toDataURL('image/png');
+
+            // МАГИЯТА: Скриваме терминала и показваме само снимката
+            terminalContainer.style.opacity = '0';
+            setTimeout(() => {
+                terminalContainer.style.display = 'none';
+                photoResult.style.display = 'flex';
+                // Спираме потока на камерата
+                video.srcObject.getTracks().forEach(t => t.stop());
+            }, 500);
+        }
+
+        window.onload = startApp;
+    </script>
+</body>
+</html>
